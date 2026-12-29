@@ -1,0 +1,37 @@
+#include "cuerpo_robot/logica.h"
+#include <cstdio>
+#include <cstdlib>
+#include <deque>
+#include <map>
+#include <string>
+using namespace cuerpo; const float PI_=3.14159265f;
+struct R{float x=0,y=0,a=0,vI=0,vD=0;};
+// Mesa de 1,6 x 1,6 m con borde (escalón) por los cuatro lados, o cuarto con paredes; la niña se mueve
+int main(int n,char**A){ float FF=n>1?atof(A[1]):.0455f,FL=n>2?atof(A[2]):.0687f,TF=n>3?atof(A[3]):.0615f,TL=n>4?atof(A[4]):.0687f; int dist[11]={}; long lcam=0,lsin=0,bcam=0,bsin=0,tcam=0,ccam=0,tsin=0,csin=0; int caidas=0,tocadas=0; double andado=0; std::map<std::string,int> mot; int est[11]={}; int toc[11]={},prop=0,resp=0; float finT=-9,uv=-9,ux=0; bool vale=false; bool tapaba=false; int veces=0,bailes=0,estat=0; long ges[13]={}; double sumaE=0; float minE=1; float jx=0,jy=0; int retros=0,asomas=0,juegos=0,despierta=0,durmio=0,chocaAtras=0; double retro=0; float tr=-9,tap=-9; int llego=0,llamadas=0; float peorEsp=0;
+ for(int k=0;k<400;k++){ bool mesa=k%2; Logica L; L.semilla(k*7919+3); uint32_t z=k*131+7; auto az=[&](float a,float b){z^=z<<13;z^=z>>17;z^=z<<5;return a+(b-a)*(z>>8)/16777216.f;};
+  R r; r.a=az(-3,3); float px=az(-.6f,.6f),py=az(-.6f,.6f),ox=px,oy=py; bool anda=false; std::deque<Sentidos> cola; tr=tap=finT=uv=-9; tapaba=false; float girado=0, dt=.02f, sig=az(5,20); bool cae=false; float cercaMin=.3f; float M=mesa?.8f:2; Estado ant=QUIETO; const char*am="";
+  for(int i=0;i<50*240&&!cae;i++){ float s=i*dt; if(i%500==0){cercaMin=az(.19f,.34f); if(k%3==0&&az(0,1)<.6f){ox=r.x+az(-.1f,.1f);oy=r.y+az(-.1f,.1f);}else{ox=az(-.8f,.8f)*M;oy=az(-.8f,.8f)*M;}} { float ex=ox-px,ey=oy-py,q=hypotf(ex,ey),hr=hypotf(px-r.x,py-r.y); if(q>.03f&&s>20){ float v=.35f*dt; float nx=px+ex/q*v,ny=py+ey/q*v; if(hypotf(nx-r.x,ny-r.y)>cercaMin||hypotf(nx-r.x,ny-r.y)>hr){px=nx;py=ny;anda=true;}else anda=false; } else anda=false; }
+   auto fuera=[&](float f,float l){float X=r.x+f*cosf(r.a)-l*sinf(r.a),Y=r.y+f*sinf(r.a)+l*cosf(r.a);return mesa&&(fabsf(X)>M||fabsf(Y)>M);};
+   Sentidos S; S.sensoresBien=true; S.suelo[0]=fuera(FF,-FL)?.3f:az(-.004f,.004f); S.suelo[1]=fuera(FF,FL)?.3f:az(-.004f,.004f); S.suelo[2]=fuera(-TF,-TL)?.3f:0; S.suelo[3]=fuera(-TF,TL)?.3f:0;
+   // distancia delante: paredes y niña (radio 12 cm)
+   float d=9; for(float q=.05f;q<2;q+=.01f){float X=r.x+q*cosf(r.a),Y=r.y+q*sinf(r.a); if((!mesa&&(fabsf(X)>M||fabsf(Y)>M))||hypotf(X-px,Y-py)<.12f){d=q-.05f;break;}} S.frente=d;
+   float b=atan2f(py-r.y,px-r.x)-r.a; b=atan2f(sinf(b),cosf(b)); float dn=hypotf(px-r.x,py-r.y); bool cam=k%4<2; S.ve=cam; S.cara=cam&&fabsf(b)<.5f&&dn<1.6f&&dn>.2f&&(i/12)%5!=4; bool vis=cam&&fabsf(b)<.45f&&dn<1.2f&&dn>.2f; bool tapa=vis&&fmodf(s,23)>10&&fmodf(s,23)<16&&fmodf(s,3)<1.8f; if(tapa)S.cara=false; if(S.cara){uv=s;ux=-b/.5f;} bool real=S.cara; S.cara=s-uv<.9f; if(tapa&&!tapaba){veces++; vale=(L.estado==QUIETO||L.estado==DELANTE);} vale=vale&&(L.estado==QUIETO||L.estado==DELANTE); if(!tapa&&tapaba&&vis&&vale){prop++;finT=s;} tapaba=tapa; S.caraX=real?-b/.5f:ux; S.caraM=S.cara?dn+az(-.08f,.08f):9; S.mueve=cam&&anda&&fabsf(b)<.5f&&fabsf(r.vI)+fabsf(r.vD)<.01f; S.mueveX=-b/.5f; S.pila=s>215?3.2f:3.9f;
+   if(!mesa&&s>20&&s<100){ (cam?tcam:tsin)++; (cam?ccam:csin)+=dn<1.f; } S.vI=r.vI;S.vD=r.vD;S.giro=girado*180/PI_;
+   bool ll=s>sig&&s<sig+dt*1.01f; if(ll){S.nombre=true;llamadas++;} if(s>sig+40)sig=s+az(5,30);
+   if(s>100&&s<101){S.incl=20;} if(s>130&&s<133)for(float&q:S.suelo)q=.2f; bool negro=s>160&&s<185; if(negro)S.luz=0; S.mimo=i%1370==0||(i%1370<200&&i%1370%40==0&&k%2); S.caricia=i%2900>2600&&i%2900<2800; bool pal=i%2311==2000; bool ru=i%977==0; 
+   cola.push_back(S); if(cola.size()>4)cola.pop_front(); Sentidos v=cola.front(); v.nombre=S.nombre; v.ruido=ru; v.palmas=pal?.5f:0; if(k%5==0&&s>=175&&s<175+dt)v.nombre=true; // los datos llegan 60 ms tarde
+   Ordenes o=L.paso(dt,v); if(o.gesto>=0)ges[o.gesto]++; if(o.gesto==G_SORPRESA&&s-finT<1.2f){resp++;finT=-9;} if(L.estado==BAILANDO&&ant!=BAILANDO)bailes++; if(L.estado==ESTATUA&&ant!=ESTATUA)estat++; sumaE+=L.energia; minE=fminf(minE,L.energia); if((v.caricia||v.mimo)&&L.estado==BAILANDO&&!pal){puts("ERROR baila mientras le tocan");return 1;} est[L.estado]++; if(L.estado==JUGANDO&&ant!=JUGANDO)juegos++,jx=r.x,jy=r.y; if(L.estado!=JUGANDO&&ant==JUGANDO){float q=hypotf(r.x-jx,r.y-jy); if(q>.03f){retros++;retro+=q;} else asomas++;} 
+   if(L.estado==APARTANDO)tap=s; if(negro&&s>162.2f&&s-tap>.4f&&(fabsf(o.vI)>.001f||fabsf(o.vD)>.001f)){printf("ERROR se mueve de noche estado %d s %.1f\n",L.estado,s);return 1;} if(k%5==0&&s>175.5f&&s<176)despierta+=L.estado==QUIETO; if(k%5&&s>172&&s<172+dt)durmio+=L.estado==DORMIDO;
+   if(ru)tr=s;  if(s-tr<1&&s-tr>.4f&&s-tap>.4f&&(o.vI<-.001f&&o.vD<-.001f)){printf("ERROR huye del ruido estado %d k %d s %.2f tr %.2f\n",L.estado,k,s,tr);return 1;}
+   if(L.estado==JUGANDO&&!mesa){ float bx=r.x-.075f*cosf(r.a),by=r.y-.075f*sinf(r.a); if(fabsf(bx)>M||fabsf(by)>M||hypotf(bx-px,by-py)<.12f)chocaAtras+=(r.vI+r.vD)/2<-.03f; } if(L.motivo!=am){am=L.motivo;mot[am]++;}
+   if(v.incl>12&&!(o.suelta)){puts("ERROR inclinado con motores");return 1;} if(s>130.2f&&s<133&&!o.suelta){puts("ERROR en brazos con motores");return 1;}
+   if(L.estado==DELANTE&&ant!=DELANTE){ llego++; if(!mesa){ (cam?lcam:lsin)++; if(dn<.62f)(cam?bcam:bsin)++; } } ant=L.estado;
+   if(s>221&&s<228&&L.estado!=APARTANDO&&(fabsf(o.vI)>.01f||fabsf(o.vD)>.01f)){puts("ERROR se mueve con la pila baja");return 1;} if(fabsf(o.vI)>.2401f||fabsf(o.vD)>.2401f){puts("ERROR velocidad");return 1;}
+   bool trabada=s>200&&s<203; float tau=.08f; r.vI+=((o.suelta?0:o.vI)-r.vI)*dt/tau; r.vD+=((o.suelta?0:o.vD)-r.vD)*dt/tau; if(trabada)r.vI=0;
+   float V=(r.vI+r.vD)/2,w=(r.vD-r.vI)/.139f; r.x+=V*cosf(r.a)*dt; r.y+=V*sinf(r.a)*dt; r.a+=w*dt; girado+=w*dt; andado+=fabsf(V)*dt;
+   for(float q:{-.0695f,.0695f}) if(fuera(0,q))cae=true; if(fuera(-.012f,0))cae=true;
+   if(mesa){float e=fmaxf(fabsf(r.x+.036f*cosf(r.a)),fabsf(r.y+.036f*sinf(r.a)))-M; if(e>peorEsp)peorEsp=e;}
+   if(!mesa&&d<.02f&&V>.05f){tocadas++; toc[L.estado]++;} }
+  if(cae){caidas++; dist[L.estado]++;} }
+ printf("cerca de ella: con camara %.0f%% del tiempo, sin camara %.0f%%; se para delante de ella: con %ld de %ld, sin %ld de %ld\n",100.*ccam/tcam,100.*csin/tsin,bcam,lcam,bsin,lsin); printf("400 ratos de 4 min: caidas %d, choques %d, %.0f m andados, llamadas %d, llega a ella %d, bola delantera pasada del borde max %.0f mm\n",caidas,tocadas,andado,llamadas,llego,peorEsp*1000);
+ const char*N[]={"dormido","quieto","buscando","yendo","delante","paseo","apartando","suelto","jugando","bailando","estatuas"}; double T=0;for(int e:est)T+=e; for(int i=0;i<11;i++)printf("%s %.1f%%  ",N[i],100*est[i]/T); printf("\npilla-pilla %d veces: retrocede %d (%.0f cm de media), se asoma %d; choca por detras %d; duerme a oscuras %d de 320, contesta de noche %.0f de 80\n",juegos,retros,100*retro/retros,asomas,chocaAtras,durmio,despierta/25.); for(auto&m:mot)printf("%s: %d  ",m.first.c_str(),m.second); puts(""); const char*G[]={"neutra","feliz","risa","sorpresa","curiosa","bostezo","dormida","mareo","guino","pena","carcajada","tapada","mimosa"}; for(int i=0;i<13;i++)printf("%s %.1f  ",G[i],ges[i]/400.); printf("(veces por rato)\nbailes %d, estatuas %d, ella se tapa %d; energia media %.2f, minima %.2f\n",bailes,estat,veces,sumaE/T,minE); printf("cucu contestados %d de %d; choques por estado:",resp,prop); for(int d:toc)printf(" %d",d); puts(""); printf("caidas por estado:"); for(int d:dist)printf(" %d",d); puts(""); }

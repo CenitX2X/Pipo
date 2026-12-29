@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ojos del robot</title>
+<meta name="claude:search" content="Vista previa interactiva de la cara de un robot de juguete: ojos y boca animados que parpadean, miran al dedo, se ríen, bostezan y se duermen al bajar la luz. Se tocan los ojos, se elige un gesto y se mueve la luz. Fondo coral con el marco de color crema del robot. También: simulador de expresiones, robot eyes.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#f58c74;--ink:#3a1710;--cream:#fbf0dc;--mint:#8ed2c1;--deep:#0e1630}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.45 'Baloo 2',system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:auto;padding:22px 16px 40px;display:grid;gap:20px}h1{font-size:34px;line-height:1.05;margin:0}p{margin:0;max-width:60ch}
+#marco{background:var(--cream);border-radius:44px;padding:clamp(18px,5vw,38px);position:relative;margin-top:26px}
+#marco::before,#marco::after{content:'';position:absolute;top:-24px;width:92px;height:70px;border-radius:50% 50% 0 0;background:var(--cream);z-index:-1}#marco::before{left:12%}#marco::after{right:12%}main{position:relative;z-index:0}
+canvas{display:block;width:100%;aspect-ratio:4/3;border-radius:18px;background:var(--deep);touch-action:none;cursor:pointer}
+#gs{display:flex;flex-wrap:wrap;gap:8px}button{font:700 17px 'Baloo 2',sans-serif;min-height:46px;padding:0 16px;border:0;border-radius:23px;background:var(--cream);color:var(--ink);cursor:pointer}button[aria-pressed=true]{background:var(--deep);color:#fff}
+:focus-visible{outline:3px solid var(--deep);outline-offset:2px}label{display:grid;gap:4px;font-weight:700}input{width:100%;height:44px;accent-color:var(--deep)}
+</style></head><body><main>
+<div><h1>Ojos del robot</h1><p>Es el mismo programa que irá en la pantalla. Tócale la cara, o baja la luz y espera a que se duerma.</p></div>
+<div id="marco"><canvas id="c" width="320" height="240" aria-label="Cara del robot. Mantén pulsado para hacerle cosquillas"></canvas></div>
+<label>Luz de la habitación<input id="luz" type="range" min="0" max="100" value="100"></label>
+<div id="gs"></div>
+</main><script>{
+const N=['Tranquilo','Feliz','Risa','Sorpresa','Curioso','Bostezo','Dormido','Mareado','Guiño','Pena','Carcajada','Cucú','Mimoso'],$=i=>document.getElementById(i),W=Uint8Array.from(atob('@@W@@'),c=>c.charCodeAt(0));
+const c=$('c'),g=c.getContext('2d'),im=g.createImageData(320,240);let to=0,tx=0,ty=0;
+$('gs').innerHTML=N.map((n,i)=>`<button data-i="${i}">${n}</button>`).join('');
+const mueve=e=>{const r=c.getBoundingClientRect();tx=Math.max(-1,Math.min(1,(e.clientX-r.left)/r.width*2-1));ty=Math.max(-1,Math.min(1,(e.clientY-r.top)/r.height*2-1))};
+c.onpointerdown=e=>{to=1;c.setPointerCapture(e.pointerId);mueve(e)};c.onpointermove=e=>{if(to)mueve(e)};c.onpointerup=c.onpointercancel=()=>to=0;
+WebAssembly.instantiate(W,{}).then(({instance:{exports:x}})=>{x._initialize?.();x.semilla(Math.random()*2**31|0);x.pon(1,2);
+ $('gs').onclick=e=>{const i=e.target.dataset?.i;if(i!=null)x.pon(+i,+i===6?0.1:4),+i===6&&x.pon(6,6)};
+ let a=performance.now(),u=-1;const f=n=>{const p=x.paso(Math.min(.1,(n-a)/1e3),$('luz').value/100,to,tx,ty);a=n;im.data.set(new Uint8Array(x.memory.buffer,p,307200));g.putImageData(im,0,0);
+  const q=x.gesto();if(q!==u){u=q;for(const b of $('gs').children)b.setAttribute('aria-pressed',+b.dataset.i===q)}c.style.filter=`brightness(${.45+.55*$('luz').value/100})`;requestAnimationFrame(f)};requestAnimationFrame(f)})
+}</script></body></html>

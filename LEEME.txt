@@ -1,0 +1,98 @@
+PROGRAMA DE PIPO
+
+ojos_robot    va en la pantalla (ESP32-2432S028R). No necesita librerias.
+cuerpo_robot  va en tu ESP32 de 30 pines. Necesita la libreria "VL53L0X" de Pololu (Herramientas > Gestionar bibliotecas).
+cabeza_robot  va en la XIAO ESP32S3 Sense, cuando la tengas. No necesita librerias. Oye su nombre y ve con la camara.
+              Sustituye a oido_robot, que puedes borrar.
+
+COMO SE CARGAN
+1. Abre el archivo .ino de cada carpeta con Arduino IDE.
+2. Si no lo tienes: Herramientas > Placa > Gestor de placas, busca "esp32" (de Espressif), version 3 o posterior, e instalalo.
+3. Elige la placa y el puerto, y pulsa Subir. Si se queda en "Connecting...", manten BOOT pulsado.
+     ojos_robot     ESP32 Dev Module
+     cuerpo_robot   ESP32 Dev Module, y Herramientas > Partition Scheme > "Minimal SPIFFS (1.9MB APP with OTA...)"
+     cabeza_robot   XIAO_ESP32S3, y Herramientas > PSRAM > "OPI PSRAM"
+Conecta y carga las placas de una en una.
+OJO: ojos_robot sustituye al radar en la pantalla. Para volver, graba otra vez el .bin completo del radar en 0x0.
+
+ENSAYO SIN PIEZAS (solo la pantalla, tu ESP32 y tres cables)
+1. Con todo desenchufado, une:  D17 del ESP32 con IO35 de la pantalla
+                                D16 del ESP32 con IO22 de la pantalla
+                                GND con GND
+   No unas VIN, 5V ni 3V3 entre las placas: cada una va con su cable USB.
+2. Enchufa las dos y abre el monitor serie del ESP32 a 115200, con "Nueva linea".
+3. Escribe d (ensayo) y prueba su caracter. Los motores no se mueven:
+     n   le llaman: se sorprende, busca, se alegra y se rie
+     a   alguien se le acerca: a veces juega al pilla-pilla y a veces solo se rie
+     t   le tocan la cara. Repitelo rapido para hacerle cosquillas (tambien vale tocar la pantalla de verdad)
+     r   un ruido fuerte: se sorprende y luego mira curioso
+     p   tres palmadas: baila
+     c   ella se tapa la cara y vuelve a salir: cucu-tras
+     g   hacia mucho que no la veia: la saluda muy contento
+     m   estatuas: ella se mueve y se para varias veces
+   Deja el dedo puesto en la pantalla: se pone mimoso.
+   Apaga la luz del cuarto: bosteza y se duerme. Escribe n a oscuras: contesta con una sonrisa y se vuelve a dormir.
+
+PANTALLA
+Colores invertidos: BOOT 3 segundos. Cara al reves: BOOT 6 segundos.
+Si se duerme con luz o no se duerme a oscuras: en su monitor serie escribe ? y mira "sensor" con luz y tapado.
+Luego escribe l y un numero algo menor que la diferencia, por ejemplo: l 100
+Ruiditos: salen por el altavoz de 28 mm que va en los pasos de montaje, enchufado al conector SPEAK de la pantalla.
+Pon siempre la resistencia de 47 ohmios que dicen los pasos. En el monitor serie de la pantalla, s los quita o los pone.
+
+CUANDO TENGAS MOTORES Y SENSORES
+1. Con las ruedas en el aire: 1 y 2 prueban cada rueda. Si gira al reves, cambia signoD o signoI en el programa.
+2. Calibralo ya cerrado, porque los cuatro sensores del suelo van en el cuerpo: enciendelo en el suelo, liso y derecho.
+   A los 5 segundos abre su WiFi (mira AJUSTES POR WIFI). Pulsa Calibrar, no lo toques, y luego apagalo y enciendelo.
+   Sin calibrar no se mueve. Con el USB a mano, la letra h hace lo mismo.
+3. Ponlo siempre en el suelo, nunca en una mesa ni cerca de una escalera, y con un adulto delante.
+
+CABEZA (haz todo esto ANTES de cerrar el robot: luego su USB queda dentro)
+Cables: D6 de la XIAO a D35 del ESP32, D7 a D4 y GND con GND.
+En su monitor serie, a 115200:
+  v   dibuja con letras lo que ve. Si sale torcido, escribe g y otra vez v, hasta que se vea del derecho.
+  c   avisa cada vez que ve una cara, con su lado, su altura y a que distancia calcula que esta.
+  e   y dices "Pipo" (6 veces o mas; mejor si lo dice tambien la nina).   o   y dices otra palabra (3 o mas).
+  f   lo fuerte que tiene que ser un ruido para asustarlo (mira SU CARACTER).
+  ?   como esta y cuantas imagenes mira por segundo.
+Todo se queda guardado. Ni la voz ni las imagenes se guardan o salen de la placa.
+Ve caras de frente. De perfil, muy de lado, a oscuras o a mas de metro y medio, seguramente no.
+
+AJUSTES POR WIFI (sin abrir el robot)
+1. ANTES de cerrarlo, escribe k en el monitor serie de cuerpo_robot y apunta la clave de su WiFi.
+2. Con el robot apagado, tumbalo boca arriba, enciendelo y espera 5 segundos. No lo toques. Las ruedas quedan sin corriente.
+3. En el movil, entra en la WiFi "Pipo" con esa clave y abre http://192.168.4.1
+   Arriba dice como estan los sensores y la pila, y tiene el boton Calibrar.
+4. Ahi cambias velocidad, distancia, cada cuanto la busca y cuanto descansa.
+5. Programa nuevo del cuerpo: en Arduino IDE, Programa > Exportar binario compilado, y cargas cuerpo_robot.ino.bin.
+Para salir, apagalo y enciendelo derecho. Se cierra solo a los 10 minutos.
+
+SU CARACTER
+Juego         La busca cada 60 a 90 segundos si hace menos de 3 minutos que estuvo con ella. La sigue unos 20 segundos y descansa 6.
+              Si no la encuentra pone cara de curioso, no de pena.
+Pilla-pilla   Si alguien se le acerca estando parado, a veces juega. Retrocede hasta 16 cm, solo por donde acaba de pasar,
+              porque detras no ve obstaculos. Si no tiene camino, se gira y se asoma. Luego se rie y vuelve.
+Cucu-tras *   Si ella se tapa la cara entre 1 y 4 segundos y vuelve a salir, abre mucho los ojos y se rie.
+              A veces se los tapa el con las manitas. No funciona si la tapa menos de un segundo.
+Baile         Con tres palmadas seguidas y a ritmo se balancea ocho veces y da una vuelta. Con dos no basta: habria falsas alarmas.
+Humor         Jugar lo cansa: bosteza, va mas despacio y la busca menos. Tras un rato de calma vuelve con ganas.
+Saludo *      Cuanto mas hacia que no la veia, mas se alegra. Si pasan mas de 2 minutos, se menea y se rie a carcajadas.
+Cosquillas    Un toque, sonrie. Dos o tres seguidos, se rie. Desde el cuarto, a carcajadas. Mientras le tocan no mueve las ruedas.
+Caricia       Si le dejan el dedo puesto se pone mimoso y se va calmando.
+Estatuas *    A veces, si ella se mueve delante, el gira un poquito; si se para, se queda quieto con los ojos muy abiertos.
+              Va por turnos y tarda alrededor de un segundo, porque mientras se mueve no distingue si se mueve ella.
+Sustos        Con un ruido fuerte se para y se sorprende. No huye. Como mucho, uno cada 8 segundos.
+Noche         A oscuras deja de moverse, bosteza y se duerme. Se despierta con luz. Si le llaman a oscuras abre los ojos
+              20 segundos, pero no se mueve, para que nadie lo pise ni tropiece con el.
+Lo que lleva * necesita la camara. Su nombre, las palmadas y los sustos necesitan el microfono, que va en la misma placa.
+Los tiempos, las velocidades y las ganas de pilla-pilla se cambian en los ajustes por WiFi.
+
+Si se asusta demasiado: en el monitor serie de cabeza_robot habla normal, escribe ? y mira "Ruido mas fuerte".
+Luego escribe f y un numero un poco mayor. Por ejemplo, si pone -18, escribe: f -14
+
+QUE NO ESTA PROBADO
+Nada de esto ha corrido todavia en las placas de verdad ni se ha compilado para ellas: solo en simuladores.
+Si Arduino IDE da un error al compilar, copialo entero y pasaselo a Claude.
+
+CREDITOS
+El buscador de caras usa el patron lbpcascade_frontalface de OpenCV (licencia BSD de 3 clausulas; el aviso esta en cascada.h).

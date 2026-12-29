@@ -1,0 +1,9 @@
+pruebas/build/
+pruebas/voz/*.raw
+pruebas/voz/lista.txt
+pruebas/hoja.ppm
+pruebas/ajustes.html
+build/
+*.bin
+*.wasm
+.DS_Store
